@@ -42,6 +42,20 @@ const { groups, collapse, groupSummary, setTypeDisabled, setAllTypesDisabled } =
   display: none !important;
 }
 
+.group-filter-pro-block-button {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--theme-color);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
 .group-filter-pro-panel {
   background-color: white;
   font-size: 12px;
