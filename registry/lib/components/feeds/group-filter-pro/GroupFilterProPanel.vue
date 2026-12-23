@@ -29,7 +29,13 @@
           {{ group.membersError }}
         </div>
         <template v-else>
-          <span v-for="member in group.members" :key="member.mid" class="group-filter-pro-member">
+          <span
+            v-for="member in group.members"
+            :key="member.mid"
+            class="group-filter-pro-member"
+            title="点击移出该分组"
+            @click="removeMemberFromGroup(group, member)"
+          >
             {{ member.uname }}
           </span>
           <div
@@ -63,8 +69,15 @@ import GroupFilterProTypeSwitch from './GroupFilterProTypeSwitch.vue'
 import { useGroupFilterProState } from './state'
 import { allTypes } from './types'
 
-const { groups, collapse, groupSummary, setTypeDisabled, setAllTypesDisabled, toggleMembers } =
-  useGroupFilterProState()
+const {
+  groups,
+  collapse,
+  groupSummary,
+  setTypeDisabled,
+  setAllTypesDisabled,
+  toggleMembers,
+  removeMemberFromGroup,
+} = useGroupFilterProState()
 </script>
 
 <style lang="scss">
@@ -153,6 +166,7 @@ const { groups, collapse, groupSummary, setTypeDisabled, setAllTypesDisabled, to
     padding: 1px 4px;
     border-radius: 4px;
     background: var(--be-color-highlight-bg-hover, #8882);
+    cursor: pointer;
   }
 
   .group-filter-pro-members-tip {

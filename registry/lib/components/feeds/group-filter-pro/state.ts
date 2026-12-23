@@ -192,6 +192,47 @@ const createGroupFilterProState = () => {
     }
   }
 
+  const removeMemberFromGroup = async (group: GroupFilterState, member: GroupMember) => {
+    try {
+      const userGroups = await getJsonWithCredentials(
+        `https://api.bilibili.com/x/relation/tag/user?fid=${member.mid}&ts=${Date.now()}`,
+      )
+      if (userGroups.code !== 0) {
+        throw new Error(userGroups.message || `code ${userGroups.code}`)
+      }
+      const remainingTagIds = Object.keys(userGroups.data ?? {})
+        .map(Number)
+        .filter(id => id !== group.id)
+      const body = new URLSearchParams({
+        fids: String(member.mid),
+        tagids: remainingTagIds.length > 0 ? remainingTagIds.join(',') : '0',
+        csrf: getCsrf(),
+      })
+      const response = await fetch('https://api.bilibili.com/x/relation/tags/addUsers', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      })
+      const result = await response.json()
+      if (result.code !== 0) {
+        Toast.error(`移出分组失败: ${result.message || result.code}`, '动态分组过滤器', 3000)
+        return
+      }
+      if (group.members) {
+        group.members = group.members.filter(item => item.mid !== member.mid)
+      }
+      group.count = Math.max(0, (group.count ?? 0) - 1)
+      const tagIds = followingMap.get(member.uname) ?? []
+      const nextTagIds = tagIds.filter(id => id !== group.id)
+      followingMap.set(member.uname, nextTagIds.length > 0 ? nextTagIds : null)
+      updateCards()
+      Toast.success(`已将 ${member.uname} 移出「${group.name}」`, '动态分组过滤器', 3000)
+    } catch (error) {
+      Toast.error(`移出分组失败: ${(error as Error).message}`, '动态分组过滤器', 3000)
+    }
+  }
+
   onMounted(async () => {
     cardsManager = await forEachFeedsCard({
       added: card => updateCard(card),
@@ -233,6 +274,7 @@ const createGroupFilterProState = () => {
     setTypeDisabled,
     setAllTypesDisabled,
     toggleMembers,
+    removeMemberFromGroup,
   }
 }
 
