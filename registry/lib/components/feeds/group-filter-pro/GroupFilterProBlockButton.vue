@@ -22,8 +22,11 @@ onMounted(() => {
     if (!el) {
       return
     }
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 18
-    if (el.scrollHeight > lineHeight + 2) {
+    // 母 div（.bili-dyn-title）不到动态列表宽度的一半时, 只显示「不看」
+    const parentWidth = el.parentElement?.clientWidth ?? 0
+    const dynamicArea = el.closest('.bili-dyn-list') ?? document.querySelector('main')
+    const dynamicWidth = dynamicArea?.clientWidth ?? document.documentElement.clientWidth
+    if (dynamicWidth > 0 && parentWidth < dynamicWidth / 2) {
       compact.value = true
     }
   })
