@@ -1,10 +1,21 @@
 import { feedsCardTypes } from '@/components/feeds/api'
 
+export interface GroupMember {
+  mid: number
+  uname: string
+  face?: string
+}
+
 export interface GroupFilterState {
   id: number
   name: string
   expanded: boolean
   disabledTypes: number[]
+  count: number
+  membersExpanded?: boolean
+  membersLoading?: boolean
+  membersError?: string
+  members?: GroupMember[]
 }
 
 export const allTypes = [

@@ -5,10 +5,40 @@
       <VIcon icon="mdi-chevron-up" />
     </div>
     <div v-for="group in groups" :key="group.id" class="group-filter-pro-group">
-      <div class="group-filter-pro-group-header" @click="group.expanded = !group.expanded">
-        <span class="group-filter-pro-group-name">{{ group.name }}</span>
-        <span class="group-filter-pro-group-summary">{{ groupSummary(group) }}</span>
-        <VIcon :size="16" :icon="group.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" />
+      <div class="group-filter-pro-group-header">
+        <span
+          class="group-filter-pro-group-name"
+          title="点击查看当前分组的UP"
+          @click="toggleMembers(group)"
+        >
+          {{ group.name }}
+        </span>
+        <span class="group-filter-pro-group-count">{{ group.count }} 个UP</span>
+        <span
+          class="group-filter-pro-group-summary"
+          title="点击设置要过滤的类型"
+          @click="group.expanded = !group.expanded"
+        >
+          {{ groupSummary(group) }}
+          <VIcon :size="16" :icon="group.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" />
+        </span>
+      </div>
+      <div v-if="group.membersExpanded" class="group-filter-pro-members">
+        <div v-if="group.membersLoading" class="group-filter-pro-members-tip">加载中…</div>
+        <div v-else-if="group.membersError" class="group-filter-pro-members-tip">
+          {{ group.membersError }}
+        </div>
+        <template v-else>
+          <span v-for="member in group.members" :key="member.mid" class="group-filter-pro-member">
+            {{ member.uname }}
+          </span>
+          <div
+            v-if="!group.members || group.members.length === 0"
+            class="group-filter-pro-members-tip"
+          >
+            暂无UP
+          </div>
+        </template>
       </div>
       <div v-if="group.expanded" class="group-filter-pro-types">
         <div class="group-filter-pro-types-actions">
@@ -33,7 +63,7 @@ import GroupFilterProTypeSwitch from './GroupFilterProTypeSwitch.vue'
 import { useGroupFilterProState } from './state'
 import { allTypes } from './types'
 
-const { groups, collapse, groupSummary, setTypeDisabled, setAllTypesDisabled } =
+const { groups, collapse, groupSummary, setTypeDisabled, setAllTypesDisabled, toggleMembers } =
   useGroupFilterProState()
 </script>
 
@@ -88,19 +118,46 @@ const { groups, collapse, groupSummary, setTypeDisabled, setAllTypesDisabled } =
   }
 
   .group-filter-pro-group-header {
-    cursor: pointer;
     display: flex;
     align-items: center;
     padding: 4px 0;
 
     .group-filter-pro-group-name {
       flex: 1;
+      cursor: pointer;
     }
 
-    .group-filter-pro-group-summary {
+    .group-filter-pro-group-count {
       margin-right: 4px;
       opacity: 0.6;
     }
+
+    .group-filter-pro-group-summary {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      margin-right: 4px;
+      opacity: 0.6;
+    }
+  }
+
+  .group-filter-pro-members {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 0 6px 12px;
+  }
+
+  .group-filter-pro-member {
+    font-size: 12px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--be-color-highlight-bg-hover, #8882);
+  }
+
+  .group-filter-pro-members-tip {
+    font-size: 12px;
+    opacity: 0.6;
   }
 
   .group-filter-pro-types {

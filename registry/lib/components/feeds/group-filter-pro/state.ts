@@ -6,7 +6,7 @@ import { Toast } from '@/core/toast'
 import { getCsrf, getUID } from '@/core/utils'
 import { addBlockButton, getCardMid, getTypeId, getTypeName } from './block-button'
 import { FeedsGroupFilterProOptions } from './options'
-import { allTypes, GroupFilterState } from './types'
+import { allTypes, GroupFilterState, GroupMember } from './types'
 
 const createGroupFilterProState = () => {
   const { options } = getComponentSettings<FeedsGroupFilterProOptions>('feedsGroupFilterPro')
@@ -72,6 +72,7 @@ const createGroupFilterProState = () => {
           name: groupName,
           expanded: false,
           disabledTypes: [],
+          count: 0,
         }
         groups.value = [...groups.value, group]
         // 新建分组后稍等一会儿, 立即 copyUsers 可能会失败
@@ -100,6 +101,7 @@ const createGroupFilterProState = () => {
       const tagIds = followingMap.get(card.username) ?? []
       if (!tagIds.includes(group.id)) {
         followingMap.set(card.username, [...tagIds, group.id])
+        group.count = (group.count ?? 0) + 1
       }
       updateCards()
       Toast.success(
@@ -155,13 +157,48 @@ const createGroupFilterProState = () => {
     updateCards()
   }
 
+  const toggleMembers = async (group: GroupFilterState) => {
+    group.membersExpanded = !group.membersExpanded
+    if (!group.membersExpanded || group.members) {
+      return
+    }
+    group.membersLoading = true
+    group.membersError = ''
+    try {
+      const members: GroupMember[] = []
+      const pageSize = 50
+      let page = 1
+      while (page <= 1000) {
+        const json = await getJsonWithCredentials(
+          `https://api.bilibili.com/x/relation/tag?tagid=${group.id}&ps=${pageSize}&pn=${page}`,
+        )
+        if (json.code !== 0) {
+          throw new Error(json.message || `code ${json.code}`)
+        }
+        const list = json.data ?? []
+        members.push(
+          ...list.map((item: any) => ({ mid: item.mid, uname: item.uname, face: item.face })),
+        )
+        if (list.length < pageSize || members.length >= group.count) {
+          break
+        }
+        page += 1
+      }
+      group.members = members
+    } catch (error) {
+      group.membersError = (error as Error).message
+    } finally {
+      group.membersLoading = false
+    }
+  }
+
   onMounted(async () => {
     cardsManager = await forEachFeedsCard({
       added: card => updateCard(card),
     })
 
     const saved = options.disabledTypesByGroup ?? {}
-    groups.value = await bilibiliApi<Array<{ tagid: number; name: string }>>(
+    groups.value = await bilibiliApi<Array<{ tagid: number; name: string; count: number }>>(
       getJsonWithCredentials(`https://api.bilibili.com/x/relation/tags?ts=${Date.now()}`),
       '分组信息获取失败',
     ).then(res =>
@@ -170,6 +207,7 @@ const createGroupFilterProState = () => {
         name: value.name,
         expanded: false,
         disabledTypes: [...(saved[value.tagid] ?? [])],
+        count: value.count ?? 0,
       })),
     )
 
@@ -194,6 +232,7 @@ const createGroupFilterProState = () => {
     groupSummary,
     setTypeDisabled,
     setAllTypesDisabled,
+    toggleMembers,
   }
 }
 
