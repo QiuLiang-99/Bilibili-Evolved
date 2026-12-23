@@ -110,7 +110,7 @@ const createGroupFilterProState = () => {
 
     const saved = options.disabledTypesByGroup ?? {}
     groups.value = await bilibiliApi<Array<{ tagid: number; name: string }>>(
-      getJsonWithCredentials('https://api.bilibili.com/x/relation/tags'),
+      getJsonWithCredentials(`https://api.bilibili.com/x/relation/tags?ts=${Date.now()}`),
       '分组信息获取失败',
     ).then(res =>
       res.map(value => ({
