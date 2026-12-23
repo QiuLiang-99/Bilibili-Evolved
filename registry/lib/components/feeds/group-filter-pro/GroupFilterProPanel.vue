@@ -239,7 +239,7 @@ onMounted(async () => {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    padding: 0 0 6px 12px;
+    padding: 0 0 6px;
 
     .group-filter-pro-type-switch {
       flex: 0 0 49%;
