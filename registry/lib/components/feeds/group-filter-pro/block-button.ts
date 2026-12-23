@@ -3,6 +3,9 @@ import { getVue2Data, mountVueComponent } from '@/core/utils'
 import GroupFilterProBlockButton from './GroupFilterProBlockButton.vue'
 import { allTypes } from './types'
 
+export const getTypeId = (card: FeedsCard) =>
+  card.element.hasAttribute('data-self-repost') ? -1 : card.type.id
+
 export const getTypeName = (card: FeedsCard) => {
   if (card.element.hasAttribute('data-self-repost')) {
     return '自转发'

@@ -4,7 +4,7 @@ import { FeedsCard, FeedsCardsManager, forEachFeedsCard } from '@/components/fee
 import { getComponentSettings } from '@/core/settings'
 import { Toast } from '@/core/toast'
 import { getCsrf, getUID } from '@/core/utils'
-import { addBlockButton, getCardMid, getTypeName } from './block-button'
+import { addBlockButton, getCardMid, getTypeId, getTypeName } from './block-button'
 import { FeedsGroupFilterProOptions } from './options'
 import { allTypes, GroupFilterState } from './types'
 
@@ -28,19 +28,59 @@ const createGroupFilterProState = () => {
   const getDisabledTypes = (groupId: number) =>
     groups.value.find(group => group.id === groupId)?.disabledTypes ?? []
 
+  const saveOptions = () => {
+    const saved: Record<string, number[]> = {}
+    groups.value.forEach(group => {
+      if (group.disabledTypes.length > 0) {
+        saved[String(group.id)] = [...group.disabledTypes]
+      }
+    })
+    options.disabledTypesByGroup = saved
+  }
+
+  let updateCards: () => void
+
   const blockCard = async (card: FeedsCard) => {
+    const typeId = getTypeId(card)
     const groupName = `不看${getTypeName(card)}`
-    const group = groups.value.find(item => item.name === groupName)
-    if (!group) {
-      Toast.error(`找不到分组「${groupName}」`, '动态分组过滤器', 3000)
-      return
-    }
+    let group = groups.value.find(item => item.name === groupName)
     const mid = getCardMid(card)
     if (!mid) {
       Toast.error('获取UP主 mid 失败', '动态分组过滤器', 3000)
       return
     }
     try {
+      if (!group) {
+        const createBody = new URLSearchParams({ tag: groupName, csrf: getCsrf() })
+        const createResponse = await fetch('https://api.bilibili.com/x/relation/tag/create', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: createBody.toString(),
+        })
+        const createResult = await createResponse.json()
+        if (createResult.code !== 0) {
+          Toast.error(
+            `创建分组失败: ${createResult.message || createResult.code}`,
+            '动态分组过滤器',
+            3000,
+          )
+          return
+        }
+        group = {
+          id: createResult.data.tagid,
+          name: groupName,
+          expanded: false,
+          disabledTypes: [],
+        }
+        groups.value = [...groups.value, group]
+        // 新建分组后稍等一会儿, 立即 copyUsers 可能会失败
+        await new Promise(resolve => setTimeout(resolve, 300))
+      }
+      if (!group.disabledTypes.includes(typeId)) {
+        group.disabledTypes = [...group.disabledTypes, typeId]
+        saveOptions()
+      }
       const body = new URLSearchParams({
         fids: String(mid),
         tagids: String(group.id),
@@ -61,7 +101,12 @@ const createGroupFilterProState = () => {
       if (!tagIds.includes(group.id)) {
         followingMap.set(card.username, [...tagIds, group.id])
       }
-      Toast.success(`已将 ${card.username} 加入「${groupName}」`, '动态分组过滤器', 3000)
+      updateCards()
+      Toast.success(
+        `已将 ${card.username} 加入「${groupName}」并屏蔽该类型`,
+        '动态分组过滤器',
+        3000,
+      )
     } catch (error) {
       Toast.error(`加入分组失败: ${(error as Error).message}`, '动态分组过滤器', 3000)
     }
@@ -88,18 +133,8 @@ const createGroupFilterProState = () => {
     card.element.classList.toggle('group-filter-pro-hide-feed', shouldHide)
   }
 
-  const updateCards = () => {
+  updateCards = () => {
     cardsManager?.cards.forEach(card => updateCard(card))
-  }
-
-  const saveOptions = () => {
-    const saved: Record<string, number[]> = {}
-    groups.value.forEach(group => {
-      if (group.disabledTypes.length > 0) {
-        saved[String(group.id)] = [...group.disabledTypes]
-      }
-    })
-    options.disabledTypesByGroup = saved
   }
 
   const setTypeDisabled = (group: GroupFilterState, typeId: number, disabled: boolean) => {
