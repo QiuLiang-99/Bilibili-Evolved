@@ -3,6 +3,7 @@ import { bilibiliApi, getJsonWithCredentials, getPages } from '@/core/ajax'
 import { FeedsCard, FeedsCardsManager, forEachFeedsCard } from '@/components/feeds/api'
 import { getComponentSettings } from '@/core/settings'
 import { getUID } from '@/core/utils'
+import { addBlockButton } from './block-button'
 import { FeedsGroupFilterProOptions } from './options'
 import { allTypes, GroupFilterState } from './types'
 
@@ -25,30 +26,6 @@ const createGroupFilterProState = () => {
 
   const getDisabledTypes = (groupId: number) =>
     groups.value.find(group => group.id === groupId)?.disabledTypes ?? []
-
-  const getTypeName = (card: FeedsCard) => {
-    if (card.element.hasAttribute('data-self-repost')) {
-      return '自转发'
-    }
-    return allTypes.find(type => type.id === card.type.id)?.name ?? card.type.name
-  }
-
-  // 占位按钮: 后续接“不看该UP的该类型”的过滤逻辑
-  const addBlockButton = (card: FeedsCard) => {
-    if (card.element.querySelector('.group-filter-pro-block-button')) {
-      return
-    }
-    const nameEl = card.element.querySelector('.bili-dyn-title__text, .main-content .user-name')
-    if (!nameEl) {
-      return
-    }
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'group-filter-pro-block-button'
-    button.textContent = `不看该UP的${getTypeName(card)}`
-    button.addEventListener('click', e => e.stopPropagation())
-    nameEl.insertAdjacentElement('afterend', button)
-  }
 
   const updateCard = (card: FeedsCard) => {
     addBlockButton(card)
