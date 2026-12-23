@@ -22,13 +22,11 @@ onMounted(() => {
     if (!el) {
       return
     }
-    // 母 div（.bili-dyn-title）不到动态列表宽度的一半, 且完整文案确实换行时才缩成「不看」
-    const parentWidth = el.parentElement?.clientWidth ?? 0
+    // 母 div（.bili-dyn-item__header, 含 UP 名/时间/更多等）不到动态列表宽度的一半时缩成「不看」
+    const headerWidth = el.closest('.bili-dyn-item__header')?.clientWidth ?? 0
     const dynamicArea = el.closest('.bili-dyn-list') ?? document.querySelector('main')
     const dynamicWidth = dynamicArea?.clientWidth ?? document.documentElement.clientWidth
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 18
-    const wrapped = el.scrollHeight > lineHeight + 2
-    if (wrapped && dynamicWidth > 0 && parentWidth < dynamicWidth / 2) {
+    if (dynamicWidth > 0 && headerWidth > 0 && headerWidth < dynamicWidth / 2) {
       compact.value = true
     }
   })
