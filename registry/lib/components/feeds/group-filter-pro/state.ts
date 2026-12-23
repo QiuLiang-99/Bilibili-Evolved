@@ -2,8 +2,9 @@ import { computed, onMounted, ref } from 'vue'
 import { bilibiliApi, getJsonWithCredentials, getPages } from '@/core/ajax'
 import { FeedsCard, FeedsCardsManager, forEachFeedsCard } from '@/components/feeds/api'
 import { getComponentSettings } from '@/core/settings'
-import { getUID } from '@/core/utils'
-import { addBlockButton } from './block-button'
+import { Toast } from '@/core/toast'
+import { getCsrf, getUID } from '@/core/utils'
+import { addBlockButton, getCardMid, getTypeName } from './block-button'
 import { FeedsGroupFilterProOptions } from './options'
 import { allTypes, GroupFilterState } from './types'
 
@@ -27,8 +28,47 @@ const createGroupFilterProState = () => {
   const getDisabledTypes = (groupId: number) =>
     groups.value.find(group => group.id === groupId)?.disabledTypes ?? []
 
+  const blockCard = async (card: FeedsCard) => {
+    const groupName = `不看${getTypeName(card)}`
+    const group = groups.value.find(item => item.name === groupName)
+    if (!group) {
+      Toast.error(`找不到分组「${groupName}」`, '动态分组过滤器', 3000)
+      return
+    }
+    const mid = getCardMid(card)
+    if (!mid) {
+      Toast.error('获取UP主 mid 失败', '动态分组过滤器', 3000)
+      return
+    }
+    try {
+      const body = new URLSearchParams({
+        fids: String(mid),
+        tagids: String(group.id),
+        csrf: getCsrf(),
+      })
+      const response = await fetch('https://api.bilibili.com/x/relation/tags/copyUsers', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      })
+      const result = await response.json()
+      if (result.code !== 0) {
+        Toast.error(`加入分组失败: ${result.message || result.code}`, '动态分组过滤器', 3000)
+        return
+      }
+      const tagIds = followingMap.get(card.username) ?? []
+      if (!tagIds.includes(group.id)) {
+        followingMap.set(card.username, [...tagIds, group.id])
+      }
+      Toast.success(`已将 ${card.username} 加入「${groupName}」`, '动态分组过滤器', 3000)
+    } catch (error) {
+      Toast.error(`加入分组失败: ${(error as Error).message}`, '动态分组过滤器', 3000)
+    }
+  }
+
   const updateCard = (card: FeedsCard) => {
-    addBlockButton(card)
+    addBlockButton(card, () => blockCard(card))
     if (groups.value.length === 0) {
       return
     }

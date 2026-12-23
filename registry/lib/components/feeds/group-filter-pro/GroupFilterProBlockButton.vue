@@ -1,5 +1,5 @@
 <template>
-  <button class="group-filter-pro-block-button" type="button" @click.stop>
+  <button class="group-filter-pro-block-button" type="button" @click.stop="onClick">
     不看该UP的{{ typeName }}
   </button>
 </template>
@@ -7,6 +7,7 @@
 <script setup lang="ts">
 defineProps<{
   typeName: string
+  onClick: () => void
 }>()
 </script>
 
